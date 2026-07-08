@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  passwordHash  String
+  resetToken    String?
+  resetTokenEx  DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  favorites     Favorite[]
+  subscriptions  Subscription[]
+}
+
+model Quote {
+  id         String     @id @default(cuid())
+  text       String
+  author     String
+  categoryId String
+  category   Category   @relation(fields: [categoryId], references: [id])
+  favorites  Favorite[]
+  createdAt  DateTime   @default(now())
+}
+
+model Category {
+  id       String  @id @default(cuid())
+  name     String
+  slug     String  @unique
+  icon     String
+  color    String
+  quotes   Quote[]
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  quoteId   String
+  quote     Quote    @relation(fields: [quoteId], references: [id])
+  userId    String?
+  sessionId String
+  note      String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  frequency      String   @default("daily")
+  timeHour       Int      @default(9)
+  timeMinute     Int      @default(0)
+  enabledDays    String   @default("1,2,3,4,5,6,0")
+  selectedCats   String   @default("all")
+  active         Boolean  @default(true)
+  telegramChatId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
