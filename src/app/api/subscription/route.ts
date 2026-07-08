@@ -1,11 +1,21 @@
 import { db } from '@/lib/db';
 import { NextResponse } from 'next/server';
+import { apiRateLimit } from '@/lib/rate-limit';
 
 const VALID_FREQUENCIES = ['daily', 'weekly', 'weekdays', 'custom'];
 
 // GET /api/subscription?userId=xxx
 export async function GET(request: Request) {
   try {
+    const ip = request.headers.get('x-forwarded-for') || 'unknown';
+    const { allowed, retryAfterMs } = apiRateLimit(ip);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: 'Слишком много запросов' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
 
@@ -25,6 +35,15 @@ export async function GET(request: Request) {
 // POST /api/subscription — create or update
 export async function POST(request: Request) {
   try {
+    const ip = request.headers.get('x-forwarded-for') || 'unknown';
+    const { allowed, retryAfterMs } = apiRateLimit(ip);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: 'Слишком много запросов' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
+      );
+    }
+
     const body = await request.json();
     const { userId, frequency, timeHour, timeMinute, enabledDays, selectedCats, telegramChatId } = body;
 

@@ -27,15 +27,19 @@ export function rateLimit(options: RateLimitOptions = {}) {
   };
 }
 
-// Cleanup old entries every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of store.entries()) {
-    if (now > entry.resetAt) {
-      store.delete(key);
+// Lazy cleanup — runs only in Node.js (not in tests/edge), starts once
+let cleanupStarted = false;
+if (typeof globalThis.process !== 'undefined' && typeof setInterval === 'function') {
+  cleanupStarted = true;
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of store.entries()) {
+      if (now > entry.resetAt) {
+        store.delete(key);
+      }
     }
-  }
-}, 300000);
+  }, 300000); // every 5 minutes
+}
 
 // Auth-specific stricter limiter
 export const authRateLimit = rateLimit({ windowMs: 60000, maxRequests: 10 });

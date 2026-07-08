@@ -32,8 +32,12 @@ export async function GET(request: Request) {
       include: { category: true },
     });
 
-    // Shuffle and take N
-    const shuffled = allQuotes.sort(() => Math.random() - 0.5).slice(0, count);
+    // Fisher-Yates shuffle
+    for (let i = allQuotes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [allQuotes[i], allQuotes[j]] = [allQuotes[j], allQuotes[i]];
+    }
+    const shuffled = allQuotes.slice(0, count);
 
     return NextResponse.json(shuffled);
   } catch (e: unknown) {

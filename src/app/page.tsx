@@ -417,7 +417,7 @@ function SettingsPanel() {
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div><span className="text-muted-foreground">Частота:</span> <span className="font-medium">{frequency === 'daily' ? 'Каждый день' : frequency === 'weekdays' ? 'Будни' : frequency === 'weekly' ? 'Раз в неделю' : `Выбранные дни`}</span></div>
             <div><span className="text-muted-foreground">Время:</span> <span className="font-medium">{String(timeHour).padStart(2, '0')}:{String(timeMinute).padStart(2, '0')}</span></div>
-            <div className="col-span-2"><span className="text-muted-foreground">Дни:</span> <span className="font-medium">{enabledDays.length === 7 ? 'Каждый день' : enabledDays.sort().map((d) => DAY_LABELS[d]).join(', ')}</span></div>
+            <div className="col-span-2"><span className="text-muted-foreground">Дни:</span> <span className="font-medium">{enabledDays.length === 7 ? 'Каждый день' : [...enabledDays].sort().map((d) => DAY_LABELS[d]).join(', ')}</span></div>
             <div className="col-span-2"><span className="text-muted-foreground">Темы:</span> <span className="font-medium">{selectedCats.includes('all') ? 'Все темы' : selectedCats.map((s) => categories.find((c) => c.slug === s)?.name).join(', ')}</span></div>
           </div>
         </CardContent>
@@ -436,10 +436,16 @@ function BotChat() {
   const { botMessages, botTyping, addBotMessage, setBotTyping } = useAppStore();
 
   useEffect(() => {
-    const socket = io('/?XTransformPort=3002');
+    const botUrl = typeof window !== 'undefined'
+      ? `${window.location.protocol}//${window.location.hostname}:3002`
+      : 'http://localhost:3002';
+    const socket = io(botUrl, { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
     socket.on('bot:message', (msg: BotMessage) => addBotMessage(msg));
     socket.on('bot:typing', (data: { isTyping: boolean }) => setBotTyping(data.isTyping));
+    socket.on('connect_error', () => {
+      console.warn('[BotChat] Could not connect to bot service on port 3002');
+    });
     return () => { socket.disconnect(); };
   }, [addBotMessage, setBotTyping]);
 
@@ -534,6 +540,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [totalQuotesCount, setTotalQuotesCount] = useState(0);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const initialFetchDone = useRef(false);
 
   const {
     sessionId, user, todayQuote, allQuotes, batchQuotes, categories,
@@ -553,13 +560,27 @@ export default function HomePage() {
           fetch('/api/quotes/today'), fetch('/api/categories'),
           fetch('/api/quotes'), fetch(`/api/favorites?sessionId=${sessionId}`),
         ]);
-        const quotes = await quotesRes.json();
-        setTotalQuotesCount(Array.isArray(quotes) ? quotes.length : 0);
-        setTodayQuote(await todayRes.json());
-        setCategories(await catsRes.json());
-        setAllQuotes(quotes);
-        setFavorites(await favRes.json());
-      } catch (e) { console.error(e); }
+
+        if (todayRes.ok) {
+          const today = await todayRes.json();
+          if (today && today.id) setTodayQuote(today);
+        }
+        if (catsRes.ok) {
+          const cats = await catsRes.json();
+          if (Array.isArray(cats)) setCategories(cats);
+        }
+        if (quotesRes.ok) {
+          const quotes = await quotesRes.json();
+          if (Array.isArray(quotes)) {
+            setTotalQuotesCount(quotes.length);
+            setAllQuotes(quotes);
+          }
+        }
+        if (favRes.ok) {
+          const favs = await favRes.json();
+          if (Array.isArray(favs)) setFavorites(favs);
+        }
+      } catch (e) { console.error('Failed to load initial data:', e); }
       finally { setQuotesLoading(false); }
     }
     fetchAll();
@@ -567,6 +588,10 @@ export default function HomePage() {
 
   // Filter quotes when category or search changes (debounced)
   useEffect(() => {
+    if (!initialFetchDone.current) {
+      initialFetchDone.current = true;
+      return;
+    }
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
 
     searchTimerRef.current = setTimeout(async () => {
@@ -582,7 +607,7 @@ export default function HomePage() {
     }, 300);
 
     return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
-  }, [selectedCategory, searchQuery, setAllQuotes, quotesLoading]);
+  }, [selectedCategory, searchQuery, setAllQuotes]);
 
   const isFav = useCallback((qid: string) => favorites.some((f) => f.quoteId === qid), [favorites]);
 
