@@ -1,0 +1,11 @@
+{
+  "buildCommand": "bun run build",
+  "outputDirectory": ".next",
+  "framework": "nextjs",
+  "installCommand": "bun install",
+  "regions": ["cdg1"],
+  "crons": [],
+  "env": {
+    "DATABASE_URL": "@database-url"
+  }
+}

@@ -1,0 +1,14 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "deploy/docker/Dockerfile"
+
+[deploy]
+startCommand = "sh -c 'bunx prisma db push --skip-generate && node .next/standalone/server.js'"
+healthcheckPath = "/api"
+healthcheckTimeout = 10
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+[variables]
+NODE_ENV = "production"
+PORT = "3000"

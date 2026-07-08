@@ -1,0 +1,29 @@
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - db-data:/app/db
+    environment:
+      - DATABASE_URL=file:./db/custom.db
+      - NODE_ENV=production
+    restart: unless-stopped
+
+  bot:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.bot
+    ports:
+      - "3002:3002"
+    volumes:
+      - db-data:/app/db:ro
+    environment:
+      - DATABASE_URL=file:./db/custom.db
+      - NODE_ENV=production
+    restart: unless-stopped
+
+volumes:
+  db-data:

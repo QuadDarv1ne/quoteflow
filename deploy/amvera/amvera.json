@@ -1,0 +1,38 @@
+{
+  "version": "2",
+  "build": {
+    "type": "docker",
+    "dockerfilePath": "Dockerfile"
+  },
+  "deploy": {
+    "port": 3000,
+    "instances": 1,
+    "scaling": {
+      "min": 1,
+      "max": 3
+    },
+    "healthcheck": {
+      "path": "/api",
+      "interval": 30,
+      "timeout": 5
+    },
+    "env": [
+      {
+        "name": "DATABASE_URL",
+        "source": {
+          "type": "generated"
+        }
+      },
+      {
+        "name": "NODE_ENV",
+        "value": "production"
+      }
+    ],
+    "volumes": [
+      {
+        "mountPath": "/app/db",
+        "size": "1Gi"
+      }
+    ]
+  }
+}

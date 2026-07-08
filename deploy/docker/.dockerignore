@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+*.db
+*.db-journal
+.mimocode
+.zscripts
+upload
+download
+*.log
+.DS_Store
+README.md
+deploy

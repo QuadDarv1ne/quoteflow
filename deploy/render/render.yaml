@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: quoteflow
+    runtime: docker
+    dockerfilePath: deploy/docker/Dockerfile
+    plan: starter
+    healthCheckPath: /api
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        generateValue: false
+      - key: PORT
+        value: 3000
+    disk:
+      name: db-storage
+      mountPath: /app/db
+      sizeGB: 1
